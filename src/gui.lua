@@ -211,7 +211,14 @@ function GUI.Start(config)
         input.Text = ""
     end)
     close.MouseButton1Click:Connect(function() setVisible(false) end)
-    toggle.MouseButton1Click:Connect(function() setVisible(true) end)
+    local draggedLauncher = false
+    toggle.MouseButton1Click:Connect(function()
+        if draggedLauncher then
+            draggedLauncher = false
+            return
+        end
+        setVisible(true)
+    end)
 
     -- Drag the floating W launcher with either mouse or touch.
     -- A short tap still opens the panel; moving it does not trigger a tap.
@@ -251,9 +258,9 @@ function GUI.Start(config)
             activePointer = nil
             if buttonMoved then
                 -- Suppress the click generated at the end of a drag.
-                toggle.Active = false
-                task.defer(function()
-                    toggle.Active = true
+                draggedLauncher = true
+                task.delay(0.15, function()
+                    draggedLauncher = false
                 end)
             end
         end

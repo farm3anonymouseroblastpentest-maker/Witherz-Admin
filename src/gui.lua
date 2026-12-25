@@ -8,6 +8,7 @@ function GUI.Start(config)
     local theme = config.settings.Theme
     local commands = config.commands
     local playerPanel = config.playersPanel
+    local character = config.character
 
     local old = player:WaitForChild("PlayerGui"):FindFirstChild("WitherzAdmin")
     if old then old:Destroy() end
@@ -151,7 +152,7 @@ function GUI.Start(config)
     input.BackgroundColor3 = theme.Panel2
     input.TextColor3 = theme.Text
     input.PlaceholderColor3 = theme.Muted
-    input.PlaceholderText = "Enter command..."
+    input.PlaceholderText = "Enter command (e.g. ;fly)..."
     input.Text = ""
     input.ClearTextOnFocus = false
     input.Font = Enum.Font.Code
@@ -200,14 +201,19 @@ function GUI.Start(config)
 
     input.FocusLost:Connect(function(enterPressed)
         if not enterPressed then return end
-        local result = commands.Run(input.Text, {clear = clear, setVisible = setVisible})
+        local result = commands.Run(input.Text, {
+            clear = clear,
+            setVisible = setVisible,
+            fly = function() return character.StartFly() end,
+            unfly = function() character.StopFly() end
+        })
         write(result)
         input.Text = ""
     end)
     close.MouseButton1Click:Connect(function() setVisible(false) end)
     toggle.MouseButton1Click:Connect(function() setVisible(true) end)
 
-    -- Drag by the title bar; touch and mouse are both supported by GuiObject input.
+    -- Drag by the title bar; touch and mouse are both supported.
     local dragging, dragStart, startPos
     top.InputBegan:Connect(function(inputObject)
         if inputObject.UserInputType == Enum.UserInputType.MouseButton1 or inputObject.UserInputType == Enum.UserInputType.Touch then
@@ -228,7 +234,7 @@ function GUI.Start(config)
         end
     end)
 
-    write("Welcome. Type help to view commands.")
+    write("Welcome. Type ;help to view commands.")
 end
 
 return GUI

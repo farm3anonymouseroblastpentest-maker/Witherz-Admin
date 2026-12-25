@@ -99,7 +99,52 @@ function Character.StartFly(speed)
     return true, "Fly enabled. Move forward and aim up to climb; aim down to descend. No jump button needed."
 end
 
+-- Timed self-only dash toward a selected character; the target is never modified.
+local activeLaunch
+local launchToken = 0
+
+function Character.StopLaunch()
+    launchToken = launchToken + 1
+    if activeLaunch then
+        activeLaunch:Destroy()
+        activeLaunch = nil
+    end
+end
+
+function Character.LaunchToward(targetRoot, speed)
+    if not targetRoot or not targetRoot.Parent then
+        return false, "Target character is unavailable."
+    end
+    local character = player.Character
+    local ownRoot = character and character:FindFirstChild("HumanoidRootPart")
+    local ownHumanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if not ownRoot or not ownHumanoid or ownHumanoid.Health <= 0 then
+        return false, "Your character is not ready."
+    end
+    local offset = targetRoot.Position - ownRoot.Position
+    if offset.Magnitude < 1 then
+        return false, "You are already close to that player."
+    end
+    Character.StopLaunch()
+    launchToken = launchToken + 1
+    local thisToken = launchToken
+    local dash = Instance.new("BodyVelocity")
+    dash.Name = "WitherzSelfLaunch"
+    dash.MaxForce = Vector3.new(10000000, 10000000, 10000000)
+    dash.P = 100000
+    dash.Velocity = offset.Unit * math.clamp(tonumber(speed) or 250, 50, 250)
+    activeLaunch = dash
+    dash.Parent = ownRoot
+    task.delay(0.35, function()
+        if launchToken == thisToken and activeLaunch == dash then
+            Character.StopLaunch()
+        end
+    end)
+    return true, "Self-launching at up to 250 velocity. Target character is not modified."
+end
+
 player.CharacterAdded:Connect(function()
     if active then Character.StopFly() end
+    Character.StopLaunch()
 end)
 return Character

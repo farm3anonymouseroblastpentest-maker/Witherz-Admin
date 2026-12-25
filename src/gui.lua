@@ -182,8 +182,8 @@ function GUI.Start(config)
     local viewedPlayer
     local popup = Instance.new("Frame")
     popup.Name = "PlayerActions"
-    popup.Size = UDim2.fromOffset(190, 220)
-    popup.Position = UDim2.new(0.5, -95, 0.5, -110)
+    popup.Size = UDim2.fromOffset(190, 245)
+    popup.Position = UDim2.new(0.5, -95, 0.5, -122)
     popup.BackgroundColor3 = theme.Panel
     popup.Visible = false
     popup.ZIndex = 20
@@ -202,7 +202,7 @@ function GUI.Start(config)
     popupClose.Position = UDim2.new(1, -34, 0, 2)
     popupClose.ZIndex = 21
     popupClose.Parent = popup
-    local actionStatus = label(popup, "", 10, UDim2.fromOffset(10, 184), UDim2.new(1, -20, 0, 30), theme.Muted)
+    local actionStatus = label(popup, "", 10, UDim2.fromOffset(10, 211), UDim2.new(1, -20, 0, 28), theme.Muted)
     actionStatus.TextWrapped = true
     actionStatus.ZIndex = 21
 
@@ -264,13 +264,18 @@ function GUI.Start(config)
             actionStatus.Text = "Your character is not available."
         end
     end)
-    actionButton("Fling", 143, function()
-        actionStatus.Text = "Fling needs a server-authorized admin system."
+    actionButton("Self launch (max velocity)", 143, function()
+        local targetRoot = getTargetParts(selectedPlayer)
+        if not targetRoot then
+            actionStatus.Text = "Selected player character is unavailable."
+            return
+        end
+        local ok, message = character.LaunchToward(targetRoot, 250)
+        actionStatus.Text = message or (ok and "Self launch started." or "Launch unavailable.")
     end)
-    -- Unfling is shown for the requested action set, but remains informational
-    -- until a server-authorized fling system exists.
-    actionButton("Unfling", 178, function()
-        actionStatus.Text = "No authorized fling action is active."
+    actionButton("Stop launch", 178, function()
+        character.StopLaunch()
+        actionStatus.Text = "Your launch stopped."
     end)
     popupClose.MouseButton1Click:Connect(function() popup.Visible = false end)
 

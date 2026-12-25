@@ -29,11 +29,13 @@ local ok, err = pcall(function()
     local GUI = loadModule("gui")
     local Commands = loadModule("commands")
     local PlayersPanel = loadModule("players")
+    local Character = loadModule("character")
     GUI.Start({
         player = player,
         settings = Settings,
         commands = Commands,
-        playersPanel = PlayersPanel
+        playersPanel = PlayersPanel,
+        character = Character
     })
 end)
 

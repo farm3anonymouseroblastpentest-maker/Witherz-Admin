@@ -213,6 +213,52 @@ function GUI.Start(config)
     close.MouseButton1Click:Connect(function() setVisible(false) end)
     toggle.MouseButton1Click:Connect(function() setVisible(true) end)
 
+    -- Drag the floating W launcher with either mouse or touch.
+    -- A short tap still opens the panel; moving it does not trigger a tap.
+    local buttonDragging = false
+    local buttonMoved = false
+    local buttonStartInput
+    local buttonStartPosition
+    local activePointer
+    toggle.InputBegan:Connect(function(inputObject)
+        if inputObject.UserInputType == Enum.UserInputType.MouseButton1
+            or inputObject.UserInputType == Enum.UserInputType.Touch then
+            buttonDragging = true
+            buttonMoved = false
+            buttonStartInput = inputObject.Position
+            buttonStartPosition = toggle.Position
+            activePointer = inputObject
+        end
+    end)
+    UserInputService.InputChanged:Connect(function(inputObject)
+        if not buttonDragging then return end
+        local isMouseMove = inputObject.UserInputType == Enum.UserInputType.MouseMovement
+        local isTouchMove = inputObject.UserInputType == Enum.UserInputType.Touch
+            and activePointer == inputObject
+        if isMouseMove or isTouchMove then
+            local delta = inputObject.Position - buttonStartInput
+            if delta.Magnitude > 6 then buttonMoved = true end
+            toggle.Position = UDim2.new(
+                buttonStartPosition.X.Scale, buttonStartPosition.X.Offset + delta.X,
+                buttonStartPosition.Y.Scale, buttonStartPosition.Y.Offset + delta.Y
+            )
+        end
+    end)
+    UserInputService.InputEnded:Connect(function(inputObject)
+        if buttonDragging and (inputObject.UserInputType == Enum.UserInputType.MouseButton1
+            or inputObject.UserInputType == Enum.UserInputType.Touch) then
+            buttonDragging = false
+            activePointer = nil
+            if buttonMoved then
+                -- Suppress the click generated at the end of a drag.
+                toggle.Active = false
+                task.defer(function()
+                    toggle.Active = true
+                end)
+            end
+        end
+    end)
+
     -- Drag by the title bar; touch and mouse are both supported.
     local dragging, dragStart, startPos
     top.InputBegan:Connect(function(inputObject)

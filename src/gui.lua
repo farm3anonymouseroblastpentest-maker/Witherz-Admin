@@ -178,6 +178,102 @@ function GUI.Start(config)
     playerLayout.Padding = UDim.new(0, 3)
     playerLayout.Parent = list
 
+    local selectedPlayer
+    local viewedPlayer
+    local popup = Instance.new("Frame")
+    popup.Name = "PlayerActions"
+    popup.Size = UDim2.fromOffset(190, 220)
+    popup.Position = UDim2.new(0.5, -95, 0.5, -110)
+    popup.BackgroundColor3 = theme.Panel
+    popup.Visible = false
+    popup.ZIndex = 20
+    popup.Parent = main
+    corner(popup, 12)
+    stroke(popup)
+    local popupTitle = label(popup, "PLAYER ACTIONS", 12, UDim2.fromOffset(12, 8), UDim2.new(1, -44, 0, 24), theme.AccentBright)
+    popupTitle.ZIndex = 21
+    local popupClose = Instance.new("TextButton")
+    popupClose.Text = "X"
+    popupClose.Font = Enum.Font.GothamBold
+    popupClose.TextSize = 12
+    popupClose.TextColor3 = theme.Text
+    popupClose.BackgroundTransparency = 1
+    popupClose.Size = UDim2.fromOffset(30, 28)
+    popupClose.Position = UDim2.new(1, -34, 0, 2)
+    popupClose.ZIndex = 21
+    popupClose.Parent = popup
+    local actionStatus = label(popup, "", 10, UDim2.fromOffset(10, 184), UDim2.new(1, -20, 0, 30), theme.Muted)
+    actionStatus.TextWrapped = true
+    actionStatus.ZIndex = 21
+
+    local function actionButton(text, y, callback)
+        local button = Instance.new("TextButton")
+        button.Size = UDim2.new(1, -20, 0, 30)
+        button.Position = UDim2.fromOffset(10, y)
+        button.BackgroundColor3 = theme.Panel2
+        button.TextColor3 = theme.Text
+        button.Font = Enum.Font.GothamSemibold
+        button.TextSize = 11
+        button.Text = text
+        button.ZIndex = 21
+        button.Parent = popup
+        corner(button, 7)
+        button.MouseButton1Click:Connect(callback)
+        return button
+    end
+
+    local function getTargetParts(target)
+        local model = target and target.Character
+        local rootPart = model and model:FindFirstChild("HumanoidRootPart")
+        local targetHumanoid = model and model:FindFirstChildOfClass("Humanoid")
+        return rootPart, targetHumanoid
+    end
+
+    actionButton("Teleport to player", 38, function()
+        local targetRoot = getTargetParts(selectedPlayer)
+        local ownCharacter = player.Character
+        local ownRoot = ownCharacter and ownCharacter:FindFirstChild("HumanoidRootPart")
+        if targetRoot and ownRoot then
+            ownRoot.CFrame = targetRoot.CFrame * CFrame.new(0, 0, 3)
+            actionStatus.Text = "Teleported beside " .. selectedPlayer.Name
+        else
+            actionStatus.Text = "A character is not available."
+        end
+    end)
+    actionButton("View player", 73, function()
+        local _, targetHumanoid = getTargetParts(selectedPlayer)
+        if targetHumanoid then
+            local camera = workspace.CurrentCamera
+            if camera then
+                camera.CameraSubject = targetHumanoid
+                viewedPlayer = selectedPlayer
+                actionStatus.Text = "Viewing " .. selectedPlayer.Name
+            end
+        else
+            actionStatus.Text = "Player character is unavailable."
+        end
+    end)
+    actionButton("Unview (return camera)", 108, function()
+        local camera = workspace.CurrentCamera
+        local ownHumanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+        if camera and ownHumanoid then
+            camera.CameraSubject = ownHumanoid
+            viewedPlayer = nil
+            actionStatus.Text = "Camera returned to you."
+        else
+            actionStatus.Text = "Your character is not available."
+        end
+    end)
+    actionButton("Fling", 143, function()
+        actionStatus.Text = "Fling needs a server-authorized admin system."
+    end)
+    -- Unfling is shown for the requested action set, but remains informational
+    -- until a server-authorized fling system exists.
+    actionButton("Unfling", 178, function()
+        actionStatus.Text = "No authorized fling action is active."
+    end)
+    popupClose.MouseButton1Click:Connect(function() popup.Visible = false end)
+
     local function refreshPlayers()
         for _, child in ipairs(list:GetChildren()) do
             if child:IsA("TextButton") then child:Destroy() end
@@ -193,11 +289,29 @@ function GUI.Start(config)
             item.Text = target.Name
             item.Parent = list
             corner(item, 6)
+            item.MouseButton1Click:Connect(function()
+                selectedPlayer = target
+                popupTitle.Text = "ACTIONS: " .. target.Name
+                actionStatus.Text = "Choose an action."
+                popup.Visible = true
+            end)
         end
         list.CanvasSize = UDim2.fromOffset(0, playerLayout.AbsoluteContentSize.Y + 5)
     end
     refreshPlayers()
     playerPanel.Watch(function() refreshPlayers() end)
+    Players.PlayerRemoving:Connect(function(leaving)
+        if viewedPlayer == leaving then
+            local camera = workspace.CurrentCamera
+            local ownHumanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+            if camera and ownHumanoid then camera.CameraSubject = ownHumanoid end
+            viewedPlayer = nil
+        end
+        if selectedPlayer == leaving then
+            selectedPlayer = nil
+            popup.Visible = false
+        end
+    end)
 
     input.FocusLost:Connect(function(enterPressed)
         if not enterPressed then return end
